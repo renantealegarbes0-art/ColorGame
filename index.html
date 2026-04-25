@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Perya Color Game</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: radial-gradient(circle, #555, #111);
+      color: white;
+      text-align: center;
+    }
+
+    /* 🔐 AUTH */
+    .auth {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.95);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+    }
+
+    .auth-box {
+      background: #222;
+      padding: 20px;
+      border-radius: 10px;
+      width: 260px;
+    }
+
+    .auth-box input {
+      width: 90%;
+      padding: 10px;
+      margin: 5px;
+      border-radius: 5px;
+      border: none;
+    }
+
+    .auth-box button {
+      width: 95%;
+      padding: 10px;
+      margin: 5px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    /* 🎮 GAME */
+    .game {
+      display: none;
+      justify-content: center;
+      gap: 80px;
+      margin-top: 40px;
+      align-items: flex-start;
+    }
+
+    .hud {
+      margin-bottom: 10px;
+      font-size: 20px;
+      font-weight: bold;
+      background: rgba(0,0,0,0.4);
+      display: inline-block;
+      padding: 8px 15px;
+      border-radius: 10px;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 120px);
+      gap: 12px;
+      background: #5a3a2a;
+      padding: 15px;
+      border-radius: 10px;
+    }
+
+    .color {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .bet {
+      position: absolute;
+      bottom: 5px;
+      right: 8px;
+      font-size: 18px;
+      background: rgba(0,0,0,0.6);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .green { background: radial-gradient(lime, green); }
+    .red { background: radial-gradient(#ff4d4d, darkred); }
+    .white { background: radial-gradient(#fff, #ccc); }
+    .pink { background: radial-gradient(hotpink, deeppink); }
+    .blue { background: radial-gradient(#4db8ff, navy); }
+    .yellow { background: radial-gradient(yellow, goldenrod); }
+
+    .selected { outline: 4px solid white; }
+    .win-glow { box-shadow: 0 0 25px gold; }
+
+    .dice-box {
+      background: goldenrod;
+      padding: 25px;
+      border-radius: 15px;
+      width: 220px;
+      text-align: center;
+    }
+
+    .dice {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .die {
+      width: 60px;
+      height: 60px;
+      border-radius: 8px;
+      background: gray;
+    }
+
+    .roll-btn {
+      margin-top: 10px;
+      padding: 12px 20px;
+      font-size: 18px;
+      background: gold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .bet-box button {
+      margin: 3px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .status {
+      margin-top: 20px;
+      font-size: 20px;
+    }
+
+    /* 🔐 ADMIN PANEL */
+    #adminPanel {
+      display: none;
+      padding: 20px;
+    }
+
+    .admin-box {
+      background: #222;
+      padding: 15px;
+      border-radius: 10px;
+      width: 320px;
+      margin: auto;
+    }
+
+    .admin-box input {
+      width: 90%;
+      padding: 8px;
+      margin: 5px;
+    }
+
+    .admin-box button {
+      padding: 8px;
+      margin: 5px;
+      width: 95%;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<!-- 🔐 LOGIN -->
+<div class="auth" id="auth">
+  <div class="auth-box">
+    <h2>LOGIN</h2>
+    <input id="user" placeholder="Username">
+    <input id="pass" type="password" placeholder="Password">
+
+    <button onclick="login()">LOGIN</button>
+    <button onclick="register()">REGISTER</button>
+  </div>
+</div>
+
+<!-- 🎮 GAME -->
+<div class="game" id="game">
+
+  <div>
+    <div class="hud">
+      🪙 Coins: <span id="coins">0</span>
+      | Bet: <span id="currentBet">1</span>
+    </div>
+
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="dice-box">
+
+    <div class="dice">
+      <div class="die" id="d1"></div>
+      <div class="die" id="d2"></div>
+      <div class="die" id="d3"></div>
+    </div>
+
+    <button class="roll-btn" onclick="roll()">ROLL</button>
+
+    <div class="bet-box">
+      <button onclick="setBet(1)">1</button>
+      <button onclick="setBet(5)">5</button>
+      <button onclick="setBet(10)">10</button>
+      <button onclick="setBet(20)">20</button>
+      <button onclick="setBet(50)">50</button>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="status" id="status">Place your bets</div>
+
+<!-- 🔐 ADMIN PANEL -->
+<div id="adminPanel">
+  <h2>ADMIN PANEL</h2>
+
+  <div class="admin-box">
+    <input id="targetUser" placeholder="Username">
+    <input id="amount" placeholder="Coins">
+
+    <button onclick="addCoins()">➕ ADD COINS</button>
+    <button onclick="removeCoins()">➖ REMOVE COINS</button>
+
+    <h3>Users</h3>
+    <div id="userList"></div>
+
+    <button onclick="logout()">LOGOUT ADMIN</button>
+  </div>
+</div>
+
+<script>
+
+/* 🔐 GLOBAL */
+let coins = 0;
+let currentUser = "";
+let currentBet = 1;
+let rolling = false;
+
+/* 🔐 REGISTER */
+function register() {
+  let u = user.value;
+  let p = pass.value;
+
+  if (!u || !p) return alert("Fill all");
+
+  if (localStorage.getItem(u)) return alert("User exists");
+
+  localStorage.setItem(u, JSON.stringify({
+    password: p,
+    coins: 0
+  }));
+
+  alert("Registered with 0 coins");
+}
+
+/* 🔐 LOGIN */
+function login() {
+  let u = user.value;
+  let p = pass.value;
+
+  if (u === "admin" && p === "admin123") {
+    document.getElementById("auth").style.display = "none";
+    document.getElementById("adminPanel").style.display = "block";
+    loadUsers();
+    return;
+  }
+
+  let data = localStorage.getItem(u);
+  if (!data) return alert("User not found");
+
+  let parsed = JSON.parse(data);
+
+  if (parsed.password === p) {
+    currentUser = u;
+    coins = parsed.coins;
+
+    document.getElementById("auth").style.display = "none";
+    document.getElementById("game").style.display = "flex";
+
+    updateCoins();
+  } else {
+    alert("Wrong password");
+  }
+}
+
+/* 💾 SAVE */
+function save() {
+  if (!currentUser) return;
+
+  localStorage.setItem(currentUser, JSON.stringify({
+    password: JSON.parse(localStorage.getItem(currentUser)).password,
+    coins: coins
+  }));
+}
+
+function updateCoins() {
+  document.getElementById("coins").innerText = coins;
+}
+
+/* 🎮 GAME */
+const colors = ["green","red","white","pink","blue","yellow"];
+const bets = {};
+
+const board = document.getElementById("board");
+
+colors.forEach(c => {
+  bets[c] = 0;
+
+  let div = document.createElement("div");
+  div.className = "color " + c;
+  div.onclick = () => placeBet(c, div);
+
+  let b = document.createElement("div");
+  b.className = "bet";
+  b.innerText = "0";
+
+  div.appendChild(b);
+  board.appendChild(div);
+});
+
+function setBet(a) {
+  currentBet = a;
+  document.getElementById("currentBet").innerText = a;
+}
+
+function placeBet(color, el) {
+  if (rolling) return;
+  if (coins < currentBet) return;
+
+  bets[color] += currentBet;
+  coins -= currentBet;
+
+  el.querySelector(".bet").innerText = bets[color];
+
+  updateCoins();
+  save();
+}
+
+/* 🎲 ROLL */
+function roll() {
+  if (rolling) return;
+
+  let total = Object.values(bets).reduce((a,b)=>a+b,0);
+  if (total === 0) return;
+
+  rolling = true;
+
+  let dice = [d1,d2,d3];
+
+  let speed = 40;
+  let time = 0;
+
+  let spin = setInterval(() => {
+
+    dice.forEach(d => {
+      d.style.background = colors[Math.floor(Math.random()*colors.length)];
+    });
+
+    time += speed;
+    speed += 5;
+
+    if (time > 1200) {
+      clearInterval(spin);
+      finish();
+    }
+
+  }, speed);
+}
+
+/* 🎯 FINISH */
+function finish() {
+
+  let dice = [d1,d2,d3];
+  let results = [];
+
+  dice.forEach(d => {
+    let r = colors[Math.floor(Math.random()*colors.length)];
+    d.style.background = r;
+    results.push(r);
+  });
+
+  let win = 0;
+
+  colors.forEach(c => {
+    if (bets[c]) {
+      let count = results.filter(r => r === c).length;
+      win += bets[c] * 2 * count;
+    }
+  });
+
+  coins += win;
+
+  updateCoins();
+  save();
+
+  document.getElementById("status").innerText =
+    win > 0 ? "WIN +" + win : "NO WIN";
+
+  Object.keys(bets).forEach(c => bets[c]=0);
+  document.querySelectorAll(".bet").forEach(b=>b.innerText="0");
+
+  rolling = false;
+}
+
+/* 🔐 ADMIN */
+function loadUsers() {
+  let list = document.getElementById("userList");
+  list.innerHTML = "";
+
+  for (let i=0;i<localStorage.length;i++) {
+    let k = localStorage.key(i);
+    if (k === "admin") continue;
+
+    let d = JSON.parse(localStorage.getItem(k));
+
+    let div = document.createElement("div");
+    div.innerText = k + " | " + d.coins;
+
+    list.appendChild(div);
+  }
+}
+
+function addCoins() {
+  let u = targetUser.value;
+  let amt = parseInt(amount.value);
+
+  let d = JSON.parse(localStorage.getItem(u));
+  d.coins += amt;
+
+  localStorage.setItem(u, JSON.stringify(d));
+
+  loadUsers();
+}
+
+function removeCoins() {
+  let u = targetUser.value;
+  let amt = parseInt(amount.value);
+
+  let d = JSON.parse(localStorage.getItem(u));
+  d.coins -= amt;
+
+  if (d.coins < 0) d.coins = 0;
+
+  localStorage.setItem(u, JSON.stringify(d));
+
+  loadUsers();
+}
+
+function logout() {
+  document.getElementById("adminPanel").style.display = "none";
+  document.getElementById("auth").style.display = "flex";
+}
+
+</script>
+
+</body>
+</html>
